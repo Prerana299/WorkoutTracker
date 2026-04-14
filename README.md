@@ -47,7 +47,7 @@ A full-stack web application that helps users plan meals, manage ingredients, an
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/<your-username>/meal-planner.git
+git clone https://github.com/Nuclear990/meal-planner.git
 cd meal-planner
 ```
 
@@ -68,28 +68,6 @@ docker compose up --build
 
 ---
 
-## 🔑 Demo Credentials
-
-```text
-username: example
-password: password
-```
-
----
-
-## 🧠 Key Learnings / Improvements Made
-
-This project was originally an older codebase and required multiple fixes to run correctly in a modern environment:
-
-* Fixed broken Docker setup and added MongoDB container
-* Resolved frontend-backend communication issues
-* Corrected environment variable handling
-* Debugged and fixed backend crashes (Mongoose connection issues)
-* Updated TypeScript compatibility issues
-* Cleaned project structure and configuration
-
----
-
 ## 📁 Project Structure
 
 ```
@@ -102,33 +80,3 @@ MealPlanner/
 └── README.md
 ```
 
----
-
-## ⚠️ Notes
-
-* This project runs fully using Docker (recommended)
-* Legacy dependencies were updated minimally to preserve original functionality
-* Environment variables are required for API configuration
-
----
-
-## 📌 Future Improvements
-
-* Add proper error handling and validation
-* Improve UI/UX design
-* Add unit and integration tests
-* Implement JWT-based authentication
-* Deploy to cloud (AWS / Vercel / Render)
-
----
-
-## 📜 License
-
-MIT License
-
----
-
-## 👩‍💻 Author
-
-Your Name
-GitHub: https://github.com/<your-username>
