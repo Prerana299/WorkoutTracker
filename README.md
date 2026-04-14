@@ -1,37 +1,134 @@
-# MealPlanner
-MealPlanner is a web app made to help you plan meals, which helps save time and money.
+# 🍽️ Meal Planner (Full-Stack App)
 
-Try it **[here](https://the-meal-planner.herokuapp.com/)**  
-(Log in with username: example, password: password)  
-(Sign up disabled, set up locally using instructions below to try sign up)
+A full-stack web application that helps users plan meals, manage ingredients, and generate shopping lists — designed to save time and reduce food waste.
 
-## Set Up
+---
 
-To set up this project and run it for yourself follow the steps below:
-1. Clone this repo to a folder on your device.
-2. Create a file in the repository named 'localdb'
-3. Run the program using the following commands:
-   1. `npm run-script setup`
-   2. `mongod --dbpath localdb` (in a separate terminal)
-   3. `npm run-script build-run`
-4. The site should now be available locally on localhost:5000
+## 🚀 Features
 
-## Usage
+* 📅 Plan meals using a calendar-based interface
+* 🥗 Add and manage meals with ingredients
+* 🛒 Automatically generate shopping lists
+* 📦 Track available ingredients
+* 🔐 User authentication (login/signup)
+* 📊 Ingredient and meal history tracking
 
-Starting from the home page (localhost:5000), click on the "Get Started" button which will take you to the sign in page if not logged in.  
-Once there create an account and you will be redirected to the calendar view of the project, where most of the functionality is. Once here the following actions are available to you:
-1. Select any date on the calendar to view meals set for that date.
-   1. Click on the new meal button to create a new meal for that day
-2. Click on Generate Shopping List to generate your shopping list of needed ingredients based on the ingredients needed for your meals, and the ingredients you already have.
-   1. Export the list by copying it, printing it, or emailing it
-3. Click on Ingredients List to set the ingredients you already have. These will be removed from the shopping list
+---
 
-## Technologies Used
+## 🛠 Tech Stack
 
-* Node.js - backend/running server
-* Expressjs - MealPlanner api
-* Mongoose - Schemas for MongoDB
-* MongoDB - Database for users, meals, ingredients
+**Frontend**
+
 * React
-* Material-UI
-* HTML/CSS/JavaScript
+* Material UI
+* TypeScript
+
+**Backend**
+
+* Node.js
+* Express.js
+* MongoDB (Mongoose)
+
+**DevOps**
+
+* Docker
+* Docker Compose
+
+---
+
+## ⚙️ How to Run Locally
+
+### Prerequisites
+
+* Docker installed
+
+---
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/<your-username>/meal-planner.git
+cd meal-planner
+```
+
+---
+
+### 2. Run the application
+
+```bash
+docker compose up --build
+```
+
+---
+
+### 3. Access the app
+
+* Frontend → http://localhost:8081
+* Backend API → http://localhost:8080
+
+---
+
+## 🔑 Demo Credentials
+
+```text
+username: example
+password: password
+```
+
+---
+
+## 🧠 Key Learnings / Improvements Made
+
+This project was originally an older codebase and required multiple fixes to run correctly in a modern environment:
+
+* Fixed broken Docker setup and added MongoDB container
+* Resolved frontend-backend communication issues
+* Corrected environment variable handling
+* Debugged and fixed backend crashes (Mongoose connection issues)
+* Updated TypeScript compatibility issues
+* Cleaned project structure and configuration
+
+---
+
+## 📁 Project Structure
+
+```
+MealPlanner/
+│
+├── client/        # React frontend
+├── src/           # Express backend
+├── docker-compose.yml
+├── Dockerfile
+└── README.md
+```
+
+---
+
+## ⚠️ Notes
+
+* This project runs fully using Docker (recommended)
+* Legacy dependencies were updated minimally to preserve original functionality
+* Environment variables are required for API configuration
+
+---
+
+## 📌 Future Improvements
+
+* Add proper error handling and validation
+* Improve UI/UX design
+* Add unit and integration tests
+* Implement JWT-based authentication
+* Deploy to cloud (AWS / Vercel / Render)
+
+---
+
+## 📜 License
+
+MIT License
+
+---
+
+## 👩‍💻 Author
+
+Your Name
+GitHub: https://github.com/<your-username>
