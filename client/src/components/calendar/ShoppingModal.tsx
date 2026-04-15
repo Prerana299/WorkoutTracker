@@ -1,23 +1,23 @@
-import React, { FormEvent, useState } from "react";
+import React, { useState, useEffect } from "react";
 import Modal from "react-modal";
-import { uid } from "react-uid";
 import { getUserById } from "../../actions/actions";
 import {
   Button,
   Typography,
   TableContainer,
   Table,
-  TableHead,
+  TableBody,
   TableRow,
   TableCell,
-  TableBody,
   Select,
   MenuItem,
+  Checkbox,
 } from "@mui/material";
 import { ChevronLeft, FileCopy, Print, Email } from "@mui/icons-material";
-import convert, { Time, Unit } from "convert-units";
 import "./ShoppingModal.css";
 import { Ingredient, Meal } from "../../types/dbtypes";
+
+Modal.setAppElement("#root"); 
 
 interface Props {
   uid: string;
@@ -30,22 +30,93 @@ interface Need {
     [unit: string]: number;
   };
 }
+const getData = async (
+  uid: string,
+  time: number,
+  setNeed: (need: Need) => void
+) => {
+  try {
+    const user = await getUserById(uid);
 
+    if (!user || user.meals.length === 0) {
+      setNeed({});
+      return;
+    }
+
+    const need: Need = {};
+    const now = new Date().getTime();
+
+    let maxTime = new Date();
+    maxTime.setDate(maxTime.getDate() + time);
+
+    user.meals.forEach((meal: Meal) => {
+      const mealDate = new Date(meal.date);
+
+      if (
+        mealDate < maxTime &&
+        (now < mealDate.getTime() ||
+          new Date(now).toDateString() === mealDate.toDateString())
+      ) {
+        meal.ingredients.forEach((ingredient) => {
+          if (!need[ingredient.name]) {
+            need[ingredient.name] = { count: 1 };
+          } else {
+            need[ingredient.name].count += 1;
+          }
+        });
+      }
+    });
+
+    user.ingredients.forEach((ingredient: Ingredient) => {
+      if (need[ingredient.name]) {
+        need[ingredient.name].count -= 1;
+        if (need[ingredient.name].count <= 0) {
+          delete need[ingredient.name];
+        }
+      }
+    });
+
+    setNeed(need);
+  } catch (error) {
+    console.error(error);
+    setNeed({});
+  }
+};
 export default function ShoppingModal(props: Props) {
-  //TODO TEST THIS PLEASE OMG
   const [need, setNeed] = useState<Need>({});
   const [time, setTime] = useState(7);
-  Modal.setAppElement("#root");
+  const [checked, setChecked] = useState<{ [key: string]: boolean }>({});
+
+  useEffect(() => {
+    if (props.isOpen) {
+      getData(props.uid, time, setNeed);
+    }
+  }, [props.isOpen, time, props.uid]);
+
+  const handleCheck = (name: string) => {
+    setChecked((prev) => ({
+      ...prev,
+      [name]: !prev[name],
+    }));
+  };
+
+  const getText = () => {
+    return Object.keys(need)
+      .map((name) => `☐ ${name}`)
+      .join("\n");
+  };
+
+
+
   return (
     <Modal
       id="shoppingModal"
       isOpen={props.isOpen}
       onRequestClose={props.exit}
-      onAfterOpen={() => getData(props, time, setNeed)}
       contentLabel="Shopping List Modal"
     >
       <div className="modalHeader">
-        <Typography variant="h2">My Shopping List:</Typography>
+        <Typography variant="h2">My Shopping Checklist</Typography>
         <Button
           onClick={props.exit}
           variant="contained"
@@ -54,199 +125,55 @@ export default function ShoppingModal(props: Props) {
           Return
         </Button>
       </div>
+
       <div className="shoppingControls">
         <Typography variant="h3" align="center">
-          Ingredients Needed for  
+          Ingredients Needed for
         </Typography>
+
         <Select
-          id="range-select"
           value={time}
-          label="Range"
-          onChange={(event) => setTime(event.target.value as number)}
+          onChange={(e) => setTime(e.target.value as number)}
         >
           <MenuItem value={7}>1 Week</MenuItem>
           <MenuItem value={14}>2 Weeks</MenuItem>
           <MenuItem value={31}>1 Month</MenuItem>
         </Select>
       </div>
+
       <div className="tablediv">
-        {/* @ts-ignore SEE IF THIS WORKS TEST */}
-        <TableContainer component="paper">
-          <Table aria-label="Ingredient Table">
-            <TableHead className="primaryBack">
-              <TableRow>
-                <TableCell>
-                  <Typography variant="body1" color="secondary">
-                    Ingredient
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  <Typography variant="body1" color="secondary">
-                    Quantity
-                  </Typography>
-                </TableCell>
-              </TableRow>
-            </TableHead>
+        <TableContainer>
+          <Table>
             <TableBody>
-              {Object.keys(need).map((name) => {
-                return (
-                  <TableRow key={name} className="row">
-                    <TableCell>
-                      <Typography variant="body2" color="textPrimary">
-                        {name}
-                      </Typography>
-                    </TableCell>
-                    {Object.keys(need[name]).map((units) => {
-                      return (
-                        <TableCell component="th" scope="row" key={uid(units)}>
-                          <Typography variant="body2">
-                            {need[name][units]} {units}
-                          </Typography>
-                        </TableCell>
-                      );
-                    })}
-                  </TableRow>
-                );
-              })}
+              {Object.keys(need).map((name) => (
+                <TableRow key={name}>
+                  <TableCell>
+                    <Checkbox
+                      checked={!!checked[name]}
+                      onChange={() => handleCheck(name)}
+                    />
+                  </TableCell>
+
+                  <TableCell>
+                    <Typography
+                      variant="body1"
+                      style={{
+                        textDecoration: checked[name]
+                          ? "line-through"
+                          : "none",
+                        opacity: checked[name] ? 0.5 : 1,
+                      }}
+                    >
+                      {name}
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         </TableContainer>
       </div>
-      <Typography variant="h3" align="center">
-        Export List:
-      </Typography>
-      <div id="exportContainer">
-        <Button
-          variant="contained"
-          onClick={() => handleCopy(need)}
-          startIcon={<FileCopy />}
-        >
-          Copy to Clipboard
-        </Button>
-        <Button
-          variant="contained"
-          onClick={() => window.print()}
-          startIcon={<Print />}
-        >
-          Print
-        </Button>
-        <Button
-          variant="contained"
-          onClick={() => handleEmail(need)}
-          startIcon={<Email />}
-        >
-          Share by Email
-        </Button>
-      </div>
+
     </Modal>
   );
 }
-
-const getData = (props: Props, time: number, setNeed: (need: Need) => void) => {
-  getUserById(props.uid)
-    .then((user) => {
-      if (!user || user.meals.length === 0) {
-        setNeed({ None: { kg: 0 } });
-        return;
-      }
-      const need: Need = {};
-      const now = new Date().getTime();
-      let maxTime = new Date();
-      if (time && time >= 0) {
-        maxTime.setDate(maxTime.getDate() + (time + 1));
-      } else {
-        maxTime = new Date(8640000000000000);
-      }
-      user.meals.forEach((meal: Meal) => {
-        const mealDate = new Date(meal.date);
-        if (
-          mealDate < maxTime &&
-          (now < mealDate.getTime() ||
-            new Date(now).toDateString() === mealDate.toDateString())
-        ) {
-          meal.ingredients.forEach((ingredient) => {
-            let [qty, units] = convertUnits(ingredient.qty, ingredient.units);
-            if (isNaN(Number(qty))) {
-              console.log("conversion error");
-              return;
-            }
-            qty = Number(qty);
-            if (!need[ingredient.name]) {
-              need[ingredient.name] = {};
-            }
-            if (!need[ingredient.name][units]) {
-              need[ingredient.name][units] = qty;
-            } else {
-              need[ingredient.name][units] += qty;
-            }
-          });
-        }
-      });
-      user.ingredients.forEach((ingredient: Ingredient) => {
-        let [qty, units] = convertUnits(ingredient.qty, ingredient.units);
-        if (isNaN(Number(qty))) {
-          console.log("conversion error");
-          return;
-        }
-        qty = Number(qty);
-        if (need[ingredient.name] && need[ingredient.name][units]) {
-          need[ingredient.name][units] -= qty;
-        }
-      });
-      setNeed(need);
-    })
-    .catch((error) => {
-      setNeed({ Error: { kg: -1 } });
-      console.log(error);
-    });
-};
-
-const convertUnits = (qty: number, ingUnits: string) => {
-  let units: Unit = ingUnits as Unit;
-  if (["ml", "l", "tsp", "Tbs", "cup", "pnt"].includes(units)) {
-    return [Math.round(convert(qty).from(units).to("ml")), "ml"];
-  } else if (["kg", "g", "oz", "lb"].includes(units)) {
-    return [Math.round(convert(qty).from(units).to("kg")), "kg"];
-  } else {
-    console.log("Error converting");
-    return [qty, units];
-  }
-};
-
-const getText = (need: Need) => {
-  const text = Object.keys(need).reduce((acc, name) => {
-    let kgtext = null;
-    let mltext = null;
-    if (need[name].kg) {
-      const qty = need[name].kg;
-      kgtext = qty > 0 ? `${name}: ${qty} kg${qty > 1 ? "s" : ""}\n` : null;
-    }
-    if (need[name].ml) {
-      const qty = need[name].ml;
-      mltext = qty > 0 ? `${name}: ${qty} mL${qty > 1 ? "s" : ""}\n` : null;
-    }
-    const totalText = (kgtext || "") + (mltext || "");
-    return acc + totalText;
-  }, "");
-  return text;
-};
-
-const handleCopy = (need: Need) => {
-  window.navigator.clipboard.writeText(getText(need));
-};
-
-const handleEmail = (need: Need) => {
-  window.open(`mailto:?subject=Groceries&body=${getText(need)}`, "_blank");
-};
-
-const handleTimeChange = (
-  event: FormEvent,
-  props: Props,
-  time: number,
-  setNeed: (need: Need) => void,
-  setTime: (n: number) => void
-) => {
-  setTime(parseInt((event.target as HTMLInputElement).value));
-  //@ts-ignore TEST THIS pls
-  this.getData(props, time, setNeed);
-};
