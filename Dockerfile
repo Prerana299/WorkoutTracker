@@ -1,14 +1,8 @@
-FROM node:16
-
-WORKDIR /
-
-COPY package*.json ./
-COPY .env ./
-
+FROM node:18-alpine
+WORKDIR /app
+COPY package*.json tsconfig.json ./
 RUN npm install
-
-COPY ./src ./src
-
+COPY src/ ./src/
+RUN npm run build
 EXPOSE 8080
-
-CMD ["npx", "ts-node", "src/index.ts"]
+CMD ["npm", "start"]

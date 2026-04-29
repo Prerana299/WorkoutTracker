@@ -1,104 +1,60 @@
-"use strict";
+import express from 'express';
+import mongoose from 'mongoose';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import userRoutes from './routes/userRoutes';
+import workoutRoutes from './routes/workoutRoutes';
+import exerciseRoutes from './routes/exerciseRoutes';
+import progressRoutes from './routes/progressRoutes';
 
-import { Request, Response, NextFunction } from "express";
-import { get, has } from "lodash";
-import cors from "cors";
-import mongoose from "./db/mongoose";
-import MongoStore from "connect-mongo";
+// Access environment variables
+dotenv.config();
 
-const log = console.log;
-
-require("dotenv").config();
-const express = require("express");
-const path = require("path");
-const bodyParser = require("body-parser");
 const app = express();
+const PORT = process.env.PORT || 8080;
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/workout_tracker';
 
-const session = require("express-session");
+// Middleware => Functions that run BEFORE your routes
+app.use(cors({
+  origin: ['http://localhost:3000', 'http://localhost:8081'],
+  credentials: true
+}));
 
-const validUrls = ["/", "/calendar", "/login", "/signup", "/profile"];
-const authUrls = ["/calendar", "/profile"];
-const unAuthUrls = ["/login", "/signup"];
+// JSON data into JavaScript objects
+app.use(express.json());
+// Handles form data
+app.use(express.urlencoded({ extended: true }));
 
-const authenticate = (req: Request, res: Response, next: NextFunction) => {
-  if (!has(req, ["session", "user"]) && authUrls.includes(req.url)) {
-    res.status(301).redirect("/signup");
-  } else {
-    next();
-  }
-};
-
-const unauthenticate = (req: Request, res: Response, next: NextFunction) => {
-  if (has(req, ["session", "user"]) && unAuthUrls.includes(req.url)) {
-    res.status(301).redirect("/calendar");
-  } else {
-    next();
-  }
-};
-
-function requireHTTPS(req: Request, res: Response, next: NextFunction) {
-  // The 'x-forwarded-proto' check is for Heroku
-  if (
-    !req.secure &&
-    req.get("x-forwarded-proto") !== "https" &&
-    process.env.NODE_ENV !== "development"
-  ) {
-    return res.redirect("https://" + req.get("host") + req.url);
-  }
-  next();
-}
-
-// set up body parse middleware and static folder
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, "../client/build")));
-app.use(
-  cors({
-    origin: "http://localhost:8081",
+// Connect to MongoDB
+mongoose.connect(MONGODB_URI)
+  .then(() => {
+    console.log('Connected to MongoDB successfully');
   })
-);
+  .catch((err) => {
+    console.error('MongoDB connection error:', err);
+    process.exit(1);
+  });
 
-app.use(
-  session({
-    secret: "a hardcoded secret",
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      expires: 36000000,
-      sameSite: "strict",
-      httpOnly: true,
-    },
-    store: new MongoStore({ client: mongoose.connection.getClient() }),
-    unset: "destroy",
-  })
-);
+// Routes
+app.use('/api/users', userRoutes);
+app.use('/api/workouts', workoutRoutes);
+app.use('/api/exercises', exerciseRoutes);
+app.use('/api/progress', progressRoutes);
 
-//api routes
-app.use(require("./routes/api"));
-
-app.get("/logout", (req: Request, res: Response) => {
-  if (has(req, "session")) {
-    get(req, "session").destroy((err: unknown) => {
-      console.log(err);
-    });
-  }
-  res.status(301).redirect("/");
+// Health check
+app.get('/api/health', (req, res) => {
+  res.json({ 
+    status: 'OK', 
+    message: 'Workout Tracker API is running',
+    timestamp: new Date().toISOString()
+  });
 });
 
-app.get(
-  "*",
-  requireHTTPS,
-  authenticate,
-  unauthenticate,
-  (req: Request, res: Response) => {
-    if (!validUrls.includes(req.url)) {
-      res.status(404).send("404 not found :(");
-    }
-    res.sendFile(path.join(__dirname, "../client/build/index.html"));
-  }
-);
-
-const port = process.env.PORT || 8080;
-app.listen(port, () => {
-  log(`listening on port ${port}`);
+// Start server
+app.listen(PORT, () => {
+  console.log(`\n Server running on http://localhost:${PORT}`);
+  console.log(`API: http://localhost:${PORT}/api`);
+  console.log(`Health: http://localhost:${PORT}/api/health\n`);
 });
+
+export default app;

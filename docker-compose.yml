@@ -1,22 +1,38 @@
+version: "3.8"
 services:
-  mp-client:
-    build:
-      context: client
-    ports:
-      - 8081:8081
-    depends_on:
-      - mp-server
-  mp-server:
-    build:
-      context: .
-    ports:
-      - 8080:8080
-  mongo:
-    image: mongo
+  mongodb:
+    image: mongo:latest
+    container_name: workout-mongodb
     ports:
       - "27017:27017"
     volumes:
       - mongo-data:/data/db
-      
+    networks:
+      - workout-network
+  backend:
+    build: .
+    container_name: workout-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - MONGODB_URI=mongodb://mongodb:27017/workout_tracker
+      - JWT_SECRET=workout_tracker_secret_2024
+    depends_on:
+      - mongodb
+    networks:
+      - workout-network
+  frontend:
+    build: ./client
+    container_name: workout-frontend
+    ports:
+      - "8081:3000"
+    depends_on:
+      - backend
+    networks:
+      - workout-network
 volumes:
   mongo-data:
+networks:
+  workout-network:
+    driver: bridge
